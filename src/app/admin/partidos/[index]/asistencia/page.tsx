@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { AdminForm } from "@/components/AdminForm";
+import { AdminSubmitButton } from "@/components/AdminSubmitButton";
 import { isAdminAuthenticated } from "@/lib/auth";
 import { getData } from "@/lib/data";
 import { updateAttendanceAction } from "../../../actions";
@@ -40,9 +42,10 @@ export default async function AdminAsistenciaPage({
             (a) => a.matchIndex === index && a.player === p.name,
           );
           return (
-            <form
+            <AdminForm
               key={p.slug}
               action={updateAttendanceAction}
+              success="Asistencia actualizada."
               className="surface flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2"
             >
               <input type="hidden" name="index" value={index} />
@@ -60,11 +63,11 @@ export default async function AdminAsistenciaPage({
                     </option>
                   ))}
                 </select>
-                <button className="rounded-full bg-blue px-3 py-1 text-xs font-semibold text-white">
+                <AdminSubmitButton pendingLabel="…" size="sm">
                   OK
-                </button>
+                </AdminSubmitButton>
               </div>
-            </form>
+            </AdminForm>
           );
         })}
       </div>

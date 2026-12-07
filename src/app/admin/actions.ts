@@ -178,9 +178,13 @@ function redirectAfterMatchSave(index: number, sync: AlbumSync, always: boolean)
     redirect(`/admin/partidos?edit=${index}&photosError=${sync.reason}`);
   }
   if (sync.status === "imported") {
-    redirect(`/admin/partidos?edit=${index}&imported=${sync.count}`);
+    redirect(
+      `/admin/partidos?edit=${index}&imported=${sync.count}&saved=${always ? "creado" : "1"}`,
+    );
   }
-  if (always) redirect(`/admin/partidos?edit=${index}`);
+  redirect(
+    `/admin/partidos?edit=${index}&saved=${always ? "creado" : "1"}`,
+  );
 }
 
 export async function loginAction(formData: FormData) {
@@ -622,7 +626,7 @@ export async function updateMatchGoalsAction(formData: FormData) {
   revalidatePath("/", "layout");
   revalidatePath(`/partidos/${index}`);
   revalidatePath(`/admin/partidos`);
-  redirect(`/admin/partidos?edit=${index}`);
+  redirect(`/admin/partidos?edit=${index}&saved=1`);
 }
 
 export async function updateAttendanceAction(formData: FormData) {
@@ -735,6 +739,54 @@ export async function addPhotoAction(formData: FormData) {
   for (const t of tags) revalidatePath(`/jugadores/${t}`);
 }
 
+export async function createChampionshipAction(formData: FormData) {
+  await requireAdmin();
+  const name = String(formData.get("name") ?? "").trim();
+  if (!name) throw new Error("Nombre requerido");
+
+  let ligaproUrl = String(formData.get("ligaproUrl") ?? "").trim() || null;
+  const ligaproGalleryUrl =
+    String(formData.get("ligaproGalleryUrl") ?? "").trim() || null;
+  if (ligaproGalleryUrl && !ligaproUrl) {
+    ligaproUrl = ligaproGalleryUrl.replace("/galeria/", "/campeonatos/");
+  }
+
+  const baseSlug = slugify(name);
+  if (!baseSlug) throw new Error("Nombre inválido");
+
+  const ids = await resolveDbIds();
+  if (ids) {
+    let slug = baseSlug;
+    let n = 2;
+    while (ids.championshipBySlug.has(slug)) slug = `${baseSlug}-${n++}`;
+    await ids.db.insert(championships).values({
+      name,
+      slug,
+      ligaproUrl,
+      ligaproGalleryUrl,
+    });
+  } else {
+    const seed = await readSeed();
+    let slug = baseSlug;
+    let n = 2;
+    const taken = new Set(seed.championships.map((c) => c.slug));
+    while (taken.has(slug)) slug = `${baseSlug}-${n++}`;
+    seed.championships.push({
+      name,
+      slug,
+      ligaproUrl,
+      ligaproGalleryUrl,
+      createdAt: new Date().toISOString(),
+    });
+    await writeSeed(seed);
+  }
+
+  revalidatePath("/", "layout");
+  revalidatePath("/campeonatos");
+  revalidatePath("/admin");
+  revalidatePath("/admin/partidos");
+}
+
 export async function updateChampionshipLinksAction(formData: FormData) {
   await requireAdmin();
   const slug = String(formData.get("slug") ?? "");
@@ -831,6 +883,7 @@ export async function deleteChampionshipAction(formData: FormData) {
   }
 
   revalidatePath("/", "layout");
+  redirect("/admin?flash=eliminado");
 }
 
 export async function createPlayerAction(formData: FormData) {

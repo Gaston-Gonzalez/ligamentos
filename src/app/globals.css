@@ -101,3 +101,110 @@ a {
 .animate-crest {
   animation: crest-float 5s ease-in-out infinite;
 }
+
+@keyframes admin-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes admin-expand {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes admin-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes admin-pulse {
+  50% {
+    filter: brightness(1.18);
+  }
+}
+
+@keyframes admin-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-4px);
+  }
+  75% {
+    transform: translateX(4px);
+  }
+}
+
+@keyframes admin-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45);
+  }
+  100% {
+    box-shadow: 0 0 0 12px rgba(16, 185, 129, 0);
+  }
+}
+
+@keyframes admin-check {
+  from {
+    opacity: 0;
+    transform: rotate(-45deg) scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(-45deg) scale(1);
+  }
+}
+
+.admin-flash {
+  animation: admin-pop 0.35s ease-out both;
+}
+
+.admin-flash-error {
+  animation: admin-shake 0.4s ease-out both;
+}
+
+.admin-expand {
+  animation: admin-expand 0.32s ease-out both;
+}
+
+.admin-spinner {
+  width: 0.85rem;
+  height: 0.85rem;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 999px;
+  animation: admin-spin 0.6s linear infinite;
+}
+
+.admin-btn-pending {
+  animation: admin-pulse 0.9s ease-in-out infinite;
+}
+
+.admin-saved {
+  animation: admin-ring 0.8s ease-out;
+}
+
+.admin-check {
+  display: inline-block;
+  width: 0.55rem;
+  height: 0.3rem;
+  margin-right: 0.45rem;
+  border-left: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform-origin: center;
+  animation: admin-check 0.35s ease-out both;
+}

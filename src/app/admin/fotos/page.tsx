@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { AdminForm } from "@/components/AdminForm";
+import { AdminSubmitButton } from "@/components/AdminSubmitButton";
 import { isAdminAuthenticated } from "@/lib/auth";
 import { getData } from "@/lib/data";
 import type { SeedMatch, SeedPhoto } from "@/lib/types";
@@ -63,7 +65,11 @@ export default async function AdminFotosPage() {
 
   return (
     <div className="space-y-8">
-      <form action={addPhotoAction} className="surface space-y-3 rounded-2xl p-5">
+      <AdminForm
+        action={addPhotoAction}
+        success="Foto guardada."
+        className="surface space-y-3 rounded-2xl p-5"
+      >
         <h2 className="display text-2xl text-blue-deep">Agregar foto (URL)</h2>
         <p className="text-sm text-muted">
           Pegá un link de <code>r2.ligapro.uy/galeria/...</code> o de la página
@@ -134,10 +140,10 @@ export default async function AdminFotosPage() {
             ))}
           </div>
         </fieldset>
-        <button className="rounded-full bg-blue px-4 py-2 text-sm font-semibold text-white">
+        <AdminSubmitButton pendingLabel="Guardando foto…">
           Guardar foto
-        </button>
-      </form>
+        </AdminSubmitButton>
+      </AdminForm>
 
       <section className="space-y-10">
         <h2 className="display text-2xl text-blue-deep">
@@ -175,7 +181,11 @@ export default async function AdminFotosPage() {
                     className="aspect-[4/3] w-full object-cover"
                     loading="lazy"
                   />
-                  <form action={tagPhotoAction} className="space-y-2 p-3">
+                  <AdminForm
+                    action={tagPhotoAction}
+                    success="Etiquetas actualizadas."
+                    className="space-y-2 p-3"
+                  >
                     <input type="hidden" name="imageUrl" value={p.imageUrl} />
                     <p className="truncate text-xs text-muted">{p.imageUrl}</p>
                     <div className="grid max-h-36 grid-cols-2 gap-1 overflow-y-auto">
@@ -196,10 +206,14 @@ export default async function AdminFotosPage() {
                         </label>
                       ))}
                     </div>
-                    <button className="rounded-full bg-blue-dark px-3 py-1 text-xs font-semibold text-white">
+                    <AdminSubmitButton
+                      variant="dark"
+                      size="sm"
+                      pendingLabel="Actualizando…"
+                    >
                       Actualizar etiquetas
-                    </button>
-                  </form>
+                    </AdminSubmitButton>
+                  </AdminForm>
                 </div>
               ))}
             </div>

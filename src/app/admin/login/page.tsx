@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { AdminSubmitButton } from "@/components/AdminSubmitButton";
 import { isAdminAuthenticated } from "@/lib/auth";
 import { loginAction } from "../actions";
 
@@ -22,7 +23,7 @@ export default async function AdminLoginPage({
         Contraseña de admin. Por defecto en local: <code>ligamentos</code>
       </p>
       {error ? (
-        <p className="mt-3 rounded-lg bg-rose-100 px-3 py-2 text-sm text-rose-800">
+        <p className="admin-flash-error mt-3 rounded-lg bg-rose-100 px-3 py-2 text-sm text-rose-800">
           Contraseña incorrecta
         </p>
       ) : null}
@@ -35,12 +36,9 @@ export default async function AdminLoginPage({
           className="mt-1 w-full rounded-xl border border-line bg-white px-3 py-2"
         />
       </label>
-      <button
-        type="submit"
-        className="mt-4 w-full rounded-full bg-blue px-4 py-2 font-semibold text-white"
-      >
+      <AdminSubmitButton pendingLabel="Entrando…" className="mt-4 w-full">
         Entrar
-      </button>
+      </AdminSubmitButton>
     </form>
   );
 }

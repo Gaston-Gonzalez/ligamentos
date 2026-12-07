@@ -1,5 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { AdminForm } from "@/components/AdminForm";
+import { AdminNotice } from "@/components/AdminNotice";
+import { AdminSubmitButton } from "@/components/AdminSubmitButton";
+import { CreateChampionshipForm } from "@/components/CreateChampionshipForm";
 import { isAdminAuthenticated } from "@/lib/auth";
 import { getData } from "@/lib/data";
 import {
@@ -9,8 +13,17 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminHomePage() {
+const flashes: Record<string, string> = {
+  eliminado: "Campeonato eliminado.",
+};
+
+export default async function AdminHomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ flash?: string }>;
+}) {
   if (!(await isAdminAuthenticated())) redirect("/admin/login");
+  const { flash } = await searchParams;
   const data = await getData();
 
   return (
@@ -32,12 +45,23 @@ export default async function AdminHomePage() {
         </div>
       </div>
 
+      {flash && flashes[flash] ? (
+        <AdminNotice>{flashes[flash]}</AdminNotice>
+      ) : null}
+
       <section className="surface rounded-2xl p-5">
-        <h2 className="display text-2xl text-blue-deep">Campeonatos</h2>
-        <p className="mt-1 text-sm text-muted">
-          Renombrá torneos y asociá links de ligapro.uy. El slug de la URL
-          interna se mantiene para no romper favoritos.
-        </p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="display text-2xl text-blue-deep">Campeonatos</h2>
+            <p className="mt-1 text-sm text-muted">
+              Creá torneos, renombrálos y asociá links de ligapro.uy. El slug
+              de la URL interna se mantiene para no romper favoritos.
+            </p>
+          </div>
+        </div>
+        <div className="mt-4">
+          <CreateChampionshipForm />
+        </div>
         <div className="mt-4 space-y-5">
           {data.championships.map((c) => {
             const matchCount = data.matches.filter(
@@ -45,8 +69,9 @@ export default async function AdminHomePage() {
             ).length;
             return (
               <div key={c.slug} className="border-b border-line pb-4">
-                <form
+                <AdminForm
                   action={updateChampionshipLinksAction}
+                  success="Campeonato actualizado."
                   className="grid gap-2 md:grid-cols-[1fr_1fr_1fr_auto]"
                 >
                   <input type="hidden" name="slug" value={c.slug} />
@@ -78,22 +103,18 @@ export default async function AdminHomePage() {
                     />
                   </label>
                   <div className="flex items-end">
-                    <button className="rounded-full bg-blue px-4 py-2 text-sm font-semibold text-white">
-                      Guardar
-                    </button>
+                    <AdminSubmitButton>Guardar</AdminSubmitButton>
                   </div>
-                </form>
+                </AdminForm>
                 <form action={deleteChampionshipAction} className="mt-2">
                   <input type="hidden" name="slug" value={c.slug} />
-                  <button
-                    type="submit"
-                    className="text-xs font-semibold text-rose-700 underline"
+                  <AdminSubmitButton
+                    variant="danger"
+                    pendingLabel="Eliminando…"
                   >
                     Eliminar campeonato
-                    {matchCount > 0
-                      ? ` (y sus ${matchCount} partidos)`
-                      : ""}
-                  </button>
+                    {matchCount > 0 ? ` (y sus ${matchCount} partidos)` : ""}
+                  </AdminSubmitButton>
                 </form>
               </div>
             );

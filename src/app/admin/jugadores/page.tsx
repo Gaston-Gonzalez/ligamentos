@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { AdminForm } from "@/components/AdminForm";
+import { AdminSubmitButton } from "@/components/AdminSubmitButton";
 import { PlayerAvatar } from "@/components/PlayerAvatar";
 import { PlayerPhotoEditor } from "@/components/PlayerPhotoEditor";
 import { isAdminAuthenticated } from "@/lib/auth";
@@ -31,8 +33,9 @@ export default async function AdminJugadoresPage({
 
   return (
     <div className="space-y-6">
-      <form
+      <AdminForm
         action={createPlayerAction}
+        success="Jugador agregado."
         className="surface flex flex-wrap items-end gap-3 rounded-2xl p-4"
       >
         <label className="text-sm">
@@ -44,14 +47,13 @@ export default async function AdminJugadoresPage({
             placeholder="Nombre"
           />
         </label>
-        <button className="rounded-full bg-blue px-4 py-2 text-sm font-semibold text-white">
-          Agregar
-        </button>
-      </form>
+        <AdminSubmitButton pendingLabel="Agregando…">Agregar</AdminSubmitButton>
+      </AdminForm>
 
       {editing ? (
-        <form
+        <AdminForm
           action={updatePlayerAction}
+          success="Jugador guardado."
           className="surface space-y-3 rounded-2xl p-5"
         >
           <h2 className="display text-2xl text-blue-deep">
@@ -110,9 +112,7 @@ export default async function AdminJugadoresPage({
             </label>
           </div>
           <div className="flex gap-2">
-            <button className="rounded-full bg-blue px-4 py-2 text-sm font-semibold text-white">
-              Guardar
-            </button>
+            <AdminSubmitButton>Guardar</AdminSubmitButton>
             <Link
               href="/admin/jugadores"
               className="rounded-full border border-line px-4 py-2 text-sm"
@@ -120,7 +120,7 @@ export default async function AdminJugadoresPage({
               Cancelar
             </Link>
           </div>
-        </form>
+        </AdminForm>
       ) : null}
 
       <div className="surface overflow-hidden rounded-2xl">

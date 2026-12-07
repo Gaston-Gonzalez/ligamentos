@@ -1,12 +1,33 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { AdminForm } from "@/components/AdminForm";
+import { AdminNotice } from "@/components/AdminNotice";
+import { AdminSubmitButton } from "@/components/AdminSubmitButton";
 import { MatchAttendanceFields } from "@/components/MatchAttendanceFields";
 import { MatchCoverPicker } from "@/components/MatchCoverPicker";
 import { MatchGoalsFields } from "@/components/MatchGoalsFields";
 import { isAdminAuthenticated } from "@/lib/auth";
 import { getData } from "@/lib/data";
 import { sortPhotosNewestFirst } from "@/lib/photos";
+import type { SeedChampionship } from "@/lib/types";
 import { createMatchAction, updateMatchAction } from "../actions";
+
+function latestChampionshipName(championships: SeedChampionship[]) {
+  if (championships.length === 0) return "";
+  let best = championships.length - 1;
+  let bestScore = -Infinity;
+  championships.forEach((championship, index) => {
+    const parsed = championship.createdAt
+      ? Date.parse(championship.createdAt)
+      : Number.NaN;
+    const score = Number.isFinite(parsed) ? parsed : index;
+    if (score >= bestScore) {
+      bestScore = score;
+      best = index;
+    }
+  });
+  return championships[best]?.name ?? "";
+}
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -21,11 +42,14 @@ export default async function AdminPartidosPage({
     gs?: string;
     imported?: string;
     photosError?: string;
+    saved?: string;
   }>;
 }) {
   if (!(await isAdminAuthenticated())) redirect("/admin/login");
-  const { edit, error, gf, gs, imported, photosError } = await searchParams;
+  const { edit, error, gf, gs, imported, photosError, saved } =
+    await searchParams;
   const data = await getData();
+  const defaultChampionship = latestChampionshipName(data.championships);
   const editIndex = edit ? Number(edit) : null;
   const editing =
     editIndex != null
@@ -63,42 +87,36 @@ export default async function AdminPartidosPage({
   return (
     <div className="space-y-6">
       {error === "goals" ? (
-        <p
-          role="alert"
-          className="rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-800"
-        >
+        <AdminNotice tone="error">
           No se pudo guardar: los goles a favor
           {gf != null ? ` (${gf})` : ""} deben coincidir con la cantidad de
           goleadores
           {gs != null ? ` (${gs})` : ""}.
-        </p>
+        </AdminNotice>
+      ) : null}
+      {saved === "creado" && imported == null ? (
+        <AdminNotice>Partido creado.</AdminNotice>
+      ) : null}
+      {saved === "1" && imported == null ? (
+        <AdminNotice>Partido guardado.</AdminNotice>
       ) : null}
       {imported != null ? (
-        <p
-          role="status"
-          className="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
-        >
+        <AdminNotice>
           {Number(imported) > 0
             ? `Se guardaron ${imported} fotos del álbum en este partido.`
             : "El álbum no tiene fotos para guardar."}
-        </p>
+        </AdminNotice>
       ) : null}
       {photosError === "format" ? (
-        <p
-          role="alert"
-          className="rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-800"
-        >
+        <AdminNotice tone="error">
           El link quedó guardado, pero no es un álbum de Liga Pro. Tiene que
           ser del estilo https://www.ligapro.uy/galeria/album/123.
-        </p>
+        </AdminNotice>
       ) : null}
       {photosError === "fetch" ? (
-        <p
-          role="alert"
-          className="rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-800"
-        >
+        <AdminNotice tone="error">
           El link quedó guardado, pero no se pudieron descargar las fotos.
-        </p>
+        </AdminNotice>
       ) : null}
       {!editing ? (
         <form
@@ -122,7 +140,7 @@ export default async function AdminPartidosPage({
                 name="championship"
                 required
                 className="mt-1 w-full rounded-lg border border-line px-3 py-2"
-                defaultValue={data.championships[0]?.name ?? ""}
+                defaultValue={defaultChampionship}
               >
                 {data.championships.map((c) => (
                   <option key={c.slug} value={c.name}>
@@ -198,16 +216,17 @@ export default async function AdminPartidosPage({
             <MatchGoalsFields goalsFor={0} players={playerOpts} />
             <MatchAttendanceFields players={playerOpts} />
           </div>
-          <button className="rounded-full bg-blue px-4 py-2 text-sm font-semibold text-white">
+          <AdminSubmitButton pendingLabel="Creando partido…">
             Crear partido
-          </button>
+          </AdminSubmitButton>
         </form>
       ) : null}
 
       {editing ? (
-        <form
+        <AdminForm
           key={`match-edit-${editing.index}`}
           action={updateMatchAction}
+          success={null}
           className="surface space-y-3 rounded-2xl p-5"
         >
           <h2 className="display text-2xl text-blue-deep">
@@ -325,9 +344,9 @@ export default async function AdminPartidosPage({
             />
           </div>
           <div className="flex flex-wrap gap-2">
-            <button className="rounded-full bg-blue px-4 py-2 text-sm font-semibold text-white">
+            <AdminSubmitButton pendingLabel="Guardando partido…">
               Guardar partido
-            </button>
+            </AdminSubmitButton>
             <Link
               href="/admin/partidos"
               className="rounded-full border border-line px-4 py-2 text-sm"
@@ -335,7 +354,7 @@ export default async function AdminPartidosPage({
               Cancelar
             </Link>
           </div>
-        </form>
+        </AdminForm>
       ) : null}
 
       <div className="surface overflow-hidden rounded-2xl">

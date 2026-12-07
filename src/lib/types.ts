@@ -14,6 +14,8 @@ export interface SeedChampionship {
   division?: string | null;
   ligaproUrl?: string | null;
   ligaproGalleryUrl?: string | null;
+  /** ISO timestamp. Absent on historical seed rows. */
+  createdAt?: string | null;
 }
 
 /** Avatar crop: x/y are % offsets from center; zoom is scale (1–3). */

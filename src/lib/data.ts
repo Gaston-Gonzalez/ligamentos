@@ -102,14 +102,20 @@ async function loadFromDatabase(): Promise<SeedData> {
 
   const data: SeedData = {
     team: "Ligamentos Cruzeiro",
-    championships: championshipRows.map((c) => ({
-      name: c.name,
-      slug: c.slug,
-      series: c.series,
-      division: c.division,
-      ligaproUrl: c.ligaproUrl,
-      ligaproGalleryUrl: c.ligaproGalleryUrl,
-    })),
+    championships: championshipRows.map((c) => {
+      const created =
+        c.createdAt instanceof Date ? c.createdAt : new Date(c.createdAt);
+      // Same-millisecond inserts (the initial seed) stay ordered by id.
+      return {
+        name: c.name,
+        slug: c.slug,
+        series: c.series,
+        division: c.division,
+        ligaproUrl: c.ligaproUrl,
+        ligaproGalleryUrl: c.ligaproGalleryUrl,
+        createdAt: new Date(created.getTime() + c.id).toISOString(),
+      };
+    }),
     players: playerRows.map((p) => ({
       name: p.name,
       slug: p.slug,

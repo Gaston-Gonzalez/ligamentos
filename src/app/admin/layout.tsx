@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AdminSubmitButton } from "@/components/AdminSubmitButton";
 import { isAdminAuthenticated } from "@/lib/auth";
 import { hasDatabase } from "@/lib/data";
 import { logoutAction } from "./actions";
@@ -44,9 +45,13 @@ export default async function AdminLayout({
               Fotos
             </Link>
             <form action={logoutAction}>
-              <button className="rounded-full bg-blue-deep px-3 py-1 text-white">
+              <AdminSubmitButton
+                variant="deep"
+                size="sm"
+                pendingLabel="Saliendo…"
+              >
                 Salir
-              </button>
+              </AdminSubmitButton>
             </form>
           </div>
         ) : null}
