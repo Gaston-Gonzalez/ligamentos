@@ -17,7 +17,8 @@
     "seed:db": "tsx scripts/seed-db.ts",
     "faces:models": "tsx scripts/faces-download-models.ts",
     "faces:enroll": "tsx scripts/faces-enroll.ts",
-    "faces:recognize": "tsx scripts/faces-recognize.ts"
+    "faces:recognize": "tsx scripts/faces-recognize.ts",
+    "test": "vitest run"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.0",
@@ -51,6 +52,7 @@
     "tailwindcss": "^4",
     "tsx": "^4.23.15",
     "typescript": "^5",
+    "vitest": "^4.1.12",
     "xlsx": "^0.18.5"
   }
 }
