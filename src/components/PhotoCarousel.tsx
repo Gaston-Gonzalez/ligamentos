@@ -33,14 +33,18 @@ export function PhotoCarousel({
   const [draftTags, setDraftTags] = useState<string[]>([]);
   const [savedFlash, setSavedFlash] = useState(false);
   const [tagsOpen, setTagsOpen] = useState(false);
+  const [shown, setShown] = useState({ openIndex, photos });
   const canTag = players.length > 0;
 
-  useEffect(() => {
-    if (openIndex == null) return;
-    setDraftTags(photos[openIndex]?.taggedPlayerSlugs ?? []);
-    setSavedFlash(false);
-    setTagsOpen(false);
-  }, [openIndex, photos]);
+  // Reset the tag draft when another photo is shown or the photos are refreshed.
+  if (shown.openIndex !== openIndex || shown.photos !== photos) {
+    setShown({ openIndex, photos });
+    if (openIndex != null) {
+      setDraftTags(photos[openIndex]?.taggedPlayerSlugs ?? []);
+      setSavedFlash(false);
+      setTagsOpen(false);
+    }
+  }
 
   useEffect(() => {
     if (openIndex == null) return;
