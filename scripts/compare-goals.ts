@@ -335,7 +335,7 @@ async function main() {
   const matchByIndex = new Map(
     neonData.matches.map((m) => [m.matchIndex, m]),
   );
-  let playerRows = [...neonData.players];
+  const playerRows = [...neonData.players];
 
   // Create any Excel scorers missing from Neon (e.g. Rodri).
   const missingNames = new Set<string>();

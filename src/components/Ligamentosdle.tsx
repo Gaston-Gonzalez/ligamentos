@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import Link from "next/link";
 import { PlayerAvatar } from "@/components/PlayerAvatar";
 import type { ChoiceQuestion, QuizPack, WhoPuzzle } from "@/lib/quiz";
@@ -116,52 +116,99 @@ function choiceClass(index: number, picked: number | null, answer: number): stri
   return `${base} border-line bg-white/70 text-muted`;
 }
 
+function subscribeToNothing() {
+  return () => {};
+}
+
+/** False on the server and while hydrating, true from then on. */
+function useHydrated(): boolean {
+  return useSyncExternalStore(
+    subscribeToNothing,
+    () => true,
+    () => false,
+  );
+}
+
+function dailySignature(pack: QuizPack): string {
+  return pack.daily.map((question) => question.id).join("|");
+}
+
+function loadDaily(pack: QuizPack): DailySave {
+  const signature = dailySignature(pack);
+  const savedDaily = readJson<DailySave>(dailyKey(pack.dayKey));
+  const sameTanda = savedDaily?.signature === signature;
+  const answers = sameTanda && Array.isArray(savedDaily?.answers)
+    ? savedDaily.answers.filter((value) => Number.isInteger(value)).slice(0, pack.daily.length)
+    : [];
+  let phase: DailyPhase = sameTanda ? (savedDaily?.phase ?? "question") : "question";
+  if (phase !== "question" && phase !== "feedback" && phase !== "done") phase = "question";
+  if (answers.length === 0) phase = "question";
+  if (answers.length >= pack.daily.length && phase === "question") phase = "done";
+  return { signature, answers, phase };
+}
+
+function loadWho(pack: QuizPack): WhoSave | null {
+  const puzzle = pack.who[0];
+  if (!puzzle) return null;
+  const savedWho = readJson<WhoSave>(whoKey(pack.dayKey));
+  if (savedWho?.puzzleId === puzzle.id && Array.isArray(savedWho.guesses)) {
+    return {
+      puzzleId: puzzle.id,
+      guesses: savedWho.guesses.filter((guess) => typeof guess === "string"),
+      status:
+        savedWho.status === "solved" || savedWho.status === "failed"
+          ? savedWho.status
+          : "playing",
+    };
+  }
+  return { puzzleId: puzzle.id, guesses: [], status: "playing" };
+}
+
+function loadBest(): number {
+  const storedBest = Number(localStorage.getItem(BEST_KEY));
+  return Number.isFinite(storedBest) ? storedBest : 0;
+}
+
 export function Ligamentosdle({ pack }: { pack: QuizPack }) {
+  const ready = useHydrated();
   const [mode, setMode] = useState<Mode>("hub");
-  const [daily, setDaily] = useState<DailySave>({
-    signature: "",
-    answers: [],
-    phase: "question",
-  });
-  const [whoSave, setWhoSave] = useState<WhoSave | null>(null);
-  const [best, setBest] = useState<number | null>(null);
-  const [ready, setReady] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
   const opened = useRef(false);
 
   useEffect(() => {
-    const signature = pack.daily.map((question) => question.id).join("|");
-    const savedDaily = readJson<DailySave>(dailyKey(pack.dayKey));
-    const sameTanda = savedDaily?.signature === signature;
-    const answers = sameTanda && Array.isArray(savedDaily?.answers)
-      ? savedDaily.answers.filter((value) => Number.isInteger(value)).slice(0, pack.daily.length)
-      : [];
-    let phase: DailyPhase = sameTanda ? (savedDaily?.phase ?? "question") : "question";
-    if (phase !== "question" && phase !== "feedback" && phase !== "done") phase = "question";
-    if (answers.length === 0) phase = "question";
-    if (answers.length >= pack.daily.length && phase === "question") phase = "done";
-    if (phase === "feedback" && answers.length === 0) phase = "question";
-    setDaily({ signature, answers, phase });
-
-    const puzzle = pack.who[0];
-    const savedWho = readJson<WhoSave>(whoKey(pack.dayKey));
-    if (puzzle && savedWho?.puzzleId === puzzle.id && Array.isArray(savedWho.guesses)) {
-      setWhoSave({
-        puzzleId: puzzle.id,
-        guesses: savedWho.guesses.filter((guess) => typeof guess === "string"),
-        status:
-          savedWho.status === "solved" || savedWho.status === "failed"
-            ? savedWho.status
-            : "playing",
-      });
-    } else if (puzzle) {
-      setWhoSave({ puzzleId: puzzle.id, guesses: [], status: "playing" });
+    if (!opened.current) {
+      opened.current = true;
+      return;
     }
+    cardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [mode]);
 
-    const storedBest = Number(localStorage.getItem(BEST_KEY));
-    setBest(Number.isFinite(storedBest) ? storedBest : 0);
-    setReady(true);
-  }, [pack.dayKey, pack.daily, pack.who]);
+  // The key remounts the games, so they load their saves once hydrated and again when the day's pack changes.
+  const packKey = [ready, pack.dayKey, dailySignature(pack), pack.who[0]?.id].join("/");
+
+  return (
+    <div ref={cardRef} className="mt-8 scroll-mt-24">
+      <Games key={packKey} pack={pack} ready={ready} mode={mode} setMode={setMode} />
+    </div>
+  );
+}
+
+function Games({
+  pack,
+  ready,
+  mode,
+  setMode,
+}: {
+  pack: QuizPack;
+  ready: boolean;
+  mode: Mode;
+  setMode: (mode: Mode) => void;
+}) {
+  const [daily, setDaily] = useState<DailySave>(() =>
+    ready ? loadDaily(pack) : { signature: "", answers: [], phase: "question" },
+  );
+  const [whoSave, setWhoSave] = useState<WhoSave | null>(() => (ready ? loadWho(pack) : null));
+  const [best, setBest] = useState<number | null>(() => (ready ? loadBest() : null));
 
   useEffect(() => {
     if (!ready) return;
@@ -173,14 +220,6 @@ export function Ligamentosdle({ pack }: { pack: QuizPack }) {
     localStorage.setItem(whoKey(pack.dayKey), JSON.stringify(whoSave));
   }, [whoSave, pack.dayKey, ready]);
 
-  useEffect(() => {
-    if (!opened.current) {
-      opened.current = true;
-      return;
-    }
-    cardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, [mode]);
-
   const dailyCorrect = daily.answers.filter(
     (pick, index) => pack.daily[index]?.answer === pick,
   ).length;
@@ -190,7 +229,7 @@ export function Ligamentosdle({ pack }: { pack: QuizPack }) {
   const whoDone = whoSolved || whoFailed;
 
   return (
-    <div ref={cardRef} className="mt-8 scroll-mt-24">
+    <>
       {mode === "hub" ? (
         <Hub
           pack={pack}
@@ -267,7 +306,7 @@ export function Ligamentosdle({ pack }: { pack: QuizPack }) {
           onExit={() => setMode("hub")}
         />
       ) : null}
-    </div>
+    </>
   );
 }
 
@@ -776,12 +815,12 @@ function StreakGame({
   onBest: (score: number) => void;
   onExit: () => void;
 }) {
-  const [order, setOrder] = useState<ChoiceQuestion[] | null>(null);
+  const [order, setOrder] = useState(() => shuffle(questions));
   const [index, setIndex] = useState(0);
   const [score, setScore] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const [cleared, setCleared] = useState(false);
-  const question = order?.[index];
+  const question: ChoiceQuestion | undefined = order[index];
   const correct = picked !== null && question && picked === question.answer;
   const failed = picked !== null && question && picked !== question.answer;
 
@@ -790,10 +829,6 @@ function StreakGame({
     setPicked(choiceIndex);
     onBest(choiceIndex === question.answer ? score + 1 : score);
   };
-
-  useEffect(() => {
-    setOrder(shuffle(questions));
-  }, [questions]);
 
   useEffect(() => {
     if (picked !== null || !question) return;
@@ -816,14 +851,6 @@ function StreakGame({
     setPicked(null);
     setCleared(false);
   };
-
-  if (order === null) {
-    return (
-      <Panel title="Racha" kicker={best === null ? "Racha" : `Mejor: ${best}`} onExit={onExit}>
-        <p className="text-muted">Mezclando la tanda…</p>
-      </Panel>
-    );
-  }
 
   if (!question && !cleared) {
     return (
@@ -865,10 +892,10 @@ function StreakGame({
         <Reveal
           correct
           text={question.reveal}
-          action={!order || index + 1 >= order.length ? "Cerrar la racha" : "Siguiente"}
+          action={index + 1 >= order.length ? "Cerrar la racha" : "Siguiente"}
           onAction={() => {
             const nextScore = score + 1;
-            if (!order || index + 1 >= order.length) {
+            if (index + 1 >= order.length) {
               setScore(nextScore);
               setCleared(true);
               setPicked(null);
